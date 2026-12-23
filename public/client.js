@@ -15,7 +15,7 @@ const keys = new Set();
 const WORLD_W = 54, WORLD_D = 34;
 const SX = WORLD_W / 960, SZ = WORLD_D / 600;
 const playerModels = new Map(), crystalModels = new Map();
-let THREE = null, renderer = null, scene = null, camera = null, clock = null, graphicsReady = false;
+let THREE = null, renderer = null, scene = null, camera = null, clock = null, graphicsReady = false, renderWidth = 0, renderHeight = 0;
 
 function show(screen) {
   homeScreen.classList.toggle('hidden', screen !== 'home');
@@ -595,6 +595,8 @@ function resize3D() {
   const rect = arena.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
   renderer.setSize(rect.width, rect.height, false);
+  renderWidth = rect.width;
+  renderHeight = rect.height;
   camera.aspect = rect.width / rect.height;
   camera.updateProjectionMatrix();
 }
@@ -603,6 +605,8 @@ function render3D() {
   if (!graphicsReady || !renderer) return;
   const dt = Math.min(clock.getDelta(), 0.05);
   const time = clock.elapsedTime;
+  const rect = arena.getBoundingClientRect();
+  if (rect.width > 0 && (rect.width !== renderWidth || rect.height !== renderHeight)) resize3D();
 
   if (latestState && latestState.phase !== 'lobby') {
     syncPlayers(latestState.players, dt, time);
