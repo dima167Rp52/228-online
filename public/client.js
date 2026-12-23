@@ -235,7 +235,7 @@ function syncOpponents(players,dt){
     let g=models.get(p.id);if(!g)g=makeOpponent(p);
     const x=(p.x-480)*SX,z=(p.y-300)*SZ,k=1-Math.exp(-dt*12);
     g.position.x=THREE.MathUtils.lerp(g.position.x,x,k);g.position.z=THREE.MathUtils.lerp(g.position.z,z,k);
-    g.rotation.y=p.yaw||0;g.visible=p.alive;
+    g.rotation.y=Math.PI-(p.yaw||0);g.visible=p.alive;
   });
   models.forEach((g,id)=>{if(!active.has(id)){scene.remove(g);models.delete(id);}});
 }
@@ -262,7 +262,7 @@ function draw3D(){
   const me=state&&state.players.find(p=>p.id===myId);
   if(me&&state.phase==='playing'&&me.alive){const k=1-Math.exp(-dt*12);localX=THREE.MathUtils.lerp(localX,me.x,k);localY=THREE.MathUtils.lerp(localY,me.y,k);}
   camera.position.set((localX-480)*SX,1.62,(localY-300)*SZ);
-  camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+  camera.rotation.order='YXZ';camera.rotation.y=-yaw;camera.rotation.x=pitch;
   if(state&&state.phase==='playing')syncOpponents(state.players,dt);
   clearEffects();
   if(weapon){const moving=Math.abs(moveStick.f)+Math.abs(moveStick.s)>0.1||keys.has('KeyW')||keys.has('KeyA')||keys.has('KeyS')||keys.has('KeyD');weapon.position.y=-.34+(moving?Math.sin(time*10)*.012:Math.sin(time*2)*.004)-recoil*.12;weapon.rotation.x=-.04+recoil*.08;recoil=Math.max(0,recoil-dt*4);flashTime=Math.max(0,flashTime-dt);muzzleLight.intensity=flashTime>0?6*flashTime/.09:0;}
@@ -283,7 +283,7 @@ setInterval(()=>{
   if(!state||state.phase!=='playing')return;
   const m=movement();send({type:'input',forward:m.f,strafe:m.s,sprint:keys.has('ShiftLeft')||keys.has('ShiftRight'),yaw:yaw});
 },50);
-function look(dx,dy,sensitivity){yaw-=dx*sensitivity;pitch=Math.max(-1.1,Math.min(1.1,pitch-dy*sensitivity));}
+function look(dx,dy,sensitivity){yaw+=dx*sensitivity;pitch=Math.max(-1.1,Math.min(1.1,pitch-dy*sensitivity));}
 function shoot(){
   if(!state||state.phase!=='playing')return;
   const me=state.players.find(p=>p.id===myId);if(!me||!me.alive||me.ammo<=0||me.reloadIn>0)return;
