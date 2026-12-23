@@ -561,7 +561,7 @@ function syncPlayers(players, dt, time) {
     d.rightLeg.rotation.x = -stride;
     d.leftArm.rotation.x = -stride * 0.55;
     d.rightArm.rotation.x = stride * 0.55;
-    d.body.position.y = d.moving ? Math.abs(Math.sin(time * 11)) * 0.045 : Math.sin(time * 2.4) * 0.018;
+    d.body.position.y = -0.25 + (d.moving ? Math.abs(Math.sin(time * 11)) * 0.045 : Math.sin(time * 2.4) * 0.018);
     d.marker.material.opacity = p.id === myId ? 0.95 : 0.38;
     d.marker.scale.setScalar(p.id === myId ? 1 : 0.84);
   }
@@ -614,6 +614,18 @@ function render3D() {
     d.crystal.rotation.x = Math.sin(time * 1.7 + d.phase) * 0.12;
     d.shard.rotation.y -= dt * 1.9;
     crystal.position.y = 0.035 + Math.sin(time * 2.3 + d.phase) * 0.10;
+  }
+  if (window.innerWidth <= 760) {
+    const local = playerModels.get(myId);
+    const focusX = local ? local.position.x : 0;
+    const focusZ = local ? local.position.z : 0;
+    const desired = new THREE.Vector3(focusX, 24, focusZ + 28);
+    camera.position.lerp(desired, 1 - Math.exp(-dt * 4));
+    camera.lookAt(focusX, 0.8, focusZ);
+  } else {
+    const desired = new THREE.Vector3(0, 37, 43);
+    camera.position.lerp(desired, 1 - Math.exp(-dt * 4));
+    camera.lookAt(0, 0, 0);
   }
   renderer.render(scene, camera);
 }
