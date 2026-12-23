@@ -206,6 +206,9 @@ function drawRoundedGlow(x, y, r, color, phase) {
 }
 
 function drawArena(now) {
+  // Keep the render loop alive even while the canvas is hidden on the menu.
+  // Otherwise the first frame sees a 0x0 canvas and the arena stays black forever.
+  requestAnimationFrame(drawArena);
   const rect = arena.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -247,7 +250,6 @@ function drawArena(now) {
       ctx.fillStyle = '#f2f5ff'; ctx.fillText(p.name, p.x, p.y - radius - 9);
     }
   }
-  requestAnimationFrame(drawArena);
 }
 
 function getKeyboardVector() {
@@ -285,12 +287,14 @@ function updateJoystick(event) {
   touchVector = { x: dx / max, y: dy / max };
   $('joystickKnob').style.transform = `translate(${dx}px, ${dy}px)`;
 }
-$('joystick').addEventListener('pointerdown', (event) => { joystickPointer = event.pointerId; $('joystick').setPointerCapture(event.pointerId); updateJoystick(event); });
-$('joystick').addEventListener('pointermove', (event) => { if (event.pointerId === joystickPointer) updateJoystick(event); });
+$('joystick').addEventListener('pointerdown', (event) => { event.preventDefault(); joystickPointer = event.pointerId; $('joystick').setPointerCapture(event.pointerId); updateJoystick(event); });
+$('joystick').addEventListener('pointermove', (event) => { if (event.pointerId === joystickPointer) { event.preventDefault(); updateJoystick(event); } });
 function releaseJoystick(event) { if (event.pointerId !== joystickPointer) return; joystickPointer = null; touchVector = { x: 0, y: 0 }; $('joystickKnob').style.transform = 'translate(0, 0)'; }
 $('joystick').addEventListener('pointerup', releaseJoystick);
 $('joystick').addEventListener('pointercancel', releaseJoystick);
 $('dashButton').addEventListener('pointerdown', (event) => { event.preventDefault(); dashPulse = true; });
+$('dashButton').addEventListener('contextmenu', (event) => event.preventDefault());
+$('joystick').addEventListener('contextmenu', (event) => event.preventDefault());
 
 joinButton.addEventListener('click', connectAndJoin);
 $('nickname').addEventListener('keydown', (e) => { if (e.key === 'Enter') connectAndJoin(); });
