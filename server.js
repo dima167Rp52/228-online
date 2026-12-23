@@ -11,16 +11,24 @@ const HOST = '0.0.0.0';
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const WORLD = { width: 960, height: 600 };
 const MAX_PLAYERS = 8;
-const WIN_SCORE = 15;
-const ROUND_SECONDS = 150;
+const WIN_KILLS = 10;
+const ROUND_SECONDS = 180;
 const TICK_MS = 50;
+const PLAYER_SPEED = 190;
+const SHOT_COOLDOWN_MS = 360;
+const SHOT_RANGE = 34;
+const SHOT_YAW_TOLERANCE = 0.105;
+const SHOT_PITCH_TOLERANCE = 0.13;
+const SHOT_DAMAGE = 34;
+const MAX_AMMO = 18;
+const RELOAD_MS = 1700;
 
 const rooms = new Map();
 const COLORS = ['#69e7ff', '#ff75ca', '#a4ff76', '#ffc66d', '#b79bff', '#ff7979', '#79a6ff', '#f5f078'];
 const EVENTS = [
-  { id: 'speed', label: 'ТУРБО-РЕЖИМ', detail: 'Все двигаются быстрее!', duration: 9 },
-  { id: 'double', label: 'ЗОЛОТОЙ ДОЖДЬ', detail: 'Кристаллы дают по 2 очка!', duration: 9 },
-  { id: 'bonus', label: 'КРИСТАЛЬНЫЙ ВЗРЫВ', detail: 'На арене появилось больше кристаллов!', duration: 9 }
+  { id: 'overdrive', label: 'OVERDRIVE', detail: 'Скорость движения увеличена!', duration: 10 },
+  { id: 'rapid', label: 'RAPID PULSE', detail: 'Энергобластер перезаряжается быстрее!', duration: 10 },
+  { id: 'shield', label: 'SHIELD UP', detail: 'Все игроки получают временную защиту!', duration: 10 }
 ];
 
 function randomCode() {
@@ -32,13 +40,10 @@ function randomCode() {
   return code;
 }
 
-function makeOrb() {
+function spawnPoint() {
   return {
-    id: crypto.randomUUID(),
-    x: 35 + Math.random() * (WORLD.width - 70),
-    y: 35 + Math.random() * (WORLD.height - 70),
-    r: 8 + Math.random() * 3,
-    phase: Math.random() * Math.PI * 2
+    x: 90 + Math.random() * (WORLD.width - 180),
+    y: 85 + Math.random() * (WORLD.height - 170)
   };
 }
 
@@ -46,7 +51,6 @@ function makeRoom(code) {
   const room = {
     code,
     players: new Map(),
-    orbs: Array.from({ length: 20 }, makeOrb),
     phase: 'lobby',
     hostId: null,
     startedAt: 0,
@@ -55,6 +59,7 @@ function makeRoom(code) {
     eventEndsAt: 0,
     nextEventAt: 0,
     winner: null,
+    shots: [],
     lastBroadcast: 0
   };
   rooms.set(code, room);
@@ -65,35 +70,52 @@ function send(ws, payload) {
   if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload));
 }
 
-function roomState(room) {
-  const now = Date.now();
-  const players = [...room.players.values()].map((p) => ({
+function playerSnapshot(p, now) {
+  return {
     id: p.id,
     name: p.name,
     x: Math.round(p.x * 10) / 10,
     y: Math.round(p.y * 10) / 10,
+    yaw: p.yaw,
     score: p.score,
+    kills: p.kills,
+    deaths: p.deaths,
     color: p.color,
-    dashReady: p.dashCooldown <= 0
-  }));
+    hp: p.hp,
+    ammo: p.ammo,
+    alive: p.alive,
+    respawnIn: p.alive ? 0 : Math.max(0, Math.ceil((p.respawnAt - now) / 1000)),
+    reloadIn: p.reloadUntil > now ? Math.max(0, Math.ceil((p.reloadUntil - now) / 100)) : 0
+  };
+}
+
+function roomState(room) {
+  const now = Date.now();
   return {
     type: 'state',
     code: room.code,
     phase: room.phase,
     hostId: room.hostId,
-    you: null,
-    players,
-    orbs: room.orbs.map(({ id, x, y, r, phase }) => ({ id, x, y, r, phase })),
-    world: WORLD,
+    players: [...room.players.values()].map((p) => playerSnapshot(p, now)),
     event: room.currentEvent && room.eventEndsAt > now ? {
       id: room.currentEvent.id,
       label: room.currentEvent.label,
       detail: room.currentEvent.detail,
       seconds: Math.max(0, Math.ceil((room.eventEndsAt - now) / 1000))
     } : null,
+    shots: room.shots.filter((shot) => now - shot.at < 220).map((shot) => ({
+      id: shot.id,
+      shooterId: shot.shooterId,
+      fromX: shot.fromX,
+      fromY: shot.fromY,
+      fromYaw: shot.fromYaw,
+      hitId: shot.hitId,
+      hitX: shot.hitX,
+      hitY: shot.hitY
+    })),
     timeLeft: room.phase === 'playing' ? Math.max(0, Math.ceil((room.endsAt - now) / 1000)) : ROUND_SECONDS,
     winner: room.winner,
-    winScore: WIN_SCORE,
+    winKills: WIN_KILLS,
     maxPlayers: MAX_PLAYERS
   };
 }
@@ -103,6 +125,27 @@ function broadcast(room) {
   for (const player of room.players.values()) send(player.ws, state);
 }
 
+function makePlayer(id, name, ws, index) {
+  const spawn = spawnPoint();
+  return {
+    id, name, ws,
+    x: spawn.x,
+    y: spawn.y,
+    yaw: Math.random() * Math.PI * 2,
+    score: 0,
+    kills: 0,
+    deaths: 0,
+    color: COLORS[index % COLORS.length],
+    hp: 100,
+    ammo: MAX_AMMO,
+    alive: true,
+    respawnAt: 0,
+    reloadUntil: 0,
+    lastShotAt: 0,
+    input: { forward: 0, strafe: 0, sprint: false }
+  };
+}
+
 function startRound(room) {
   room.phase = 'playing';
   room.winner = null;
@@ -110,16 +153,25 @@ function startRound(room) {
   room.endsAt = room.startedAt + ROUND_SECONDS * 1000;
   room.currentEvent = null;
   room.eventEndsAt = 0;
-  room.nextEventAt = room.startedAt + 14000;
-  room.orbs = Array.from({ length: 22 }, makeOrb);
+  room.nextEventAt = room.startedAt + 18000;
+  room.shots = [];
+
   let index = 0;
   for (const p of room.players.values()) {
-    p.x = 120 + Math.random() * (WORLD.width - 240);
-    p.y = 100 + Math.random() * (WORLD.height - 200);
+    const spawn = spawnPoint();
+    p.x = spawn.x;
+    p.y = spawn.y;
+    p.yaw = Math.random() * Math.PI * 2;
     p.score = 0;
-    p.input = { x: 0, y: 0, dash: false };
-    p.dashCooldown = 0;
-    p.dashTimer = 0;
+    p.kills = 0;
+    p.deaths = 0;
+    p.hp = 100;
+    p.ammo = MAX_AMMO;
+    p.alive = true;
+    p.respawnAt = 0;
+    p.reloadUntil = 0;
+    p.lastShotAt = 0;
+    p.input = { forward: 0, strafe: 0, sprint: false };
     p.index = index++;
   }
   broadcast(room);
@@ -127,9 +179,15 @@ function startRound(room) {
 
 function finishRound(room, winner) {
   room.phase = 'finished';
-  room.winner = winner ? { id: winner.id, name: winner.name, score: winner.score } : null;
+  room.winner = winner ? {
+    id: winner.id,
+    name: winner.name,
+    score: winner.score,
+    kills: winner.kills
+  } : null;
   room.currentEvent = null;
   room.eventEndsAt = 0;
+  room.shots = [];
   broadcast(room);
 }
 
@@ -139,15 +197,10 @@ function removePlayer(ws) {
   const player = room.players.get(ws.playerId);
   if (!player) return;
   room.players.delete(ws.playerId);
-  if (room.hostId === player.id) {
-    room.hostId = room.players.keys().next().value || null;
-  }
+  if (room.hostId === player.id) room.hostId = room.players.keys().next().value || null;
   if (room.players.size === 0) {
     rooms.delete(room.code);
   } else {
-    if (room.phase === 'playing' && room.players.size === 1) {
-      // Keep the round running; a remaining player can finish or wait for the timer.
-    }
     broadcast(room);
   }
   ws.room = null;
@@ -161,27 +214,14 @@ function handleJoin(ws, message) {
 
   const requested = String(message.code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
   let room;
-  if (!requested) {
-    room = makeRoom(randomCode());
-  } else {
-    room = rooms.get(requested) || makeRoom(requested);
-  }
+  if (!requested) room = makeRoom(randomCode());
+  else room = rooms.get(requested) || makeRoom(requested);
+
   if (room.phase === 'playing') return send(ws, { type: 'error', message: 'В этой комнате уже идёт раунд. Создай новую или попробуй позже.' });
   if (room.players.size >= MAX_PLAYERS) return send(ws, { type: 'error', message: 'Комната заполнена. Максимум 8 игроков.' });
 
   const id = crypto.randomUUID();
-  const player = {
-    id,
-    name,
-    ws,
-    x: 120 + Math.random() * (WORLD.width - 240),
-    y: 100 + Math.random() * (WORLD.height - 200),
-    score: 0,
-    color: COLORS[room.players.size % COLORS.length],
-    input: { x: 0, y: 0, dash: false },
-    dashCooldown: 0,
-    dashTimer: 0
-  };
+  const player = makePlayer(id, name, ws, room.players.size);
   room.players.set(id, player);
   if (!room.hostId) room.hostId = id;
   ws.room = room;
@@ -190,13 +230,92 @@ function handleJoin(ws, message) {
   broadcast(room);
 }
 
+function startReload(player, now, duration = RELOAD_MS) {
+  if (player.reloadUntil > now || player.ammo >= MAX_AMMO) return;
+  player.reloadUntil = now + duration;
+}
+
+function firePulse(room, shooter, message, now) {
+  if (!shooter.alive || shooter.reloadUntil > now || shooter.ammo <= 0) return;
+  if (now - shooter.lastShotAt < SHOT_COOLDOWN_MS) return;
+
+  const yaw = Number(message.yaw);
+  const pitch = Number(message.pitch);
+  if (!Number.isFinite(yaw) || !Number.isFinite(pitch)) return;
+  shooter.yaw = yaw;
+  shooter.lastShotAt = now;
+  shooter.ammo -= 1;
+  if (shooter.ammo === 0) startReload(shooter, now);
+
+  let best = null;
+  const originY = 1.58;
+  for (const target of room.players.values()) {
+    if (target.id === shooter.id || !target.alive) continue;
+    const dx = (target.x - shooter.x) * (54 / WORLD.width);
+    const dz = (target.y - shooter.y) * (34 / WORLD.height);
+    const horizontal = Math.hypot(dx, dz);
+    const distance = Math.hypot(horizontal, 1.28 - originY);
+    if (distance > SHOT_RANGE || distance < 0.01) continue;
+
+    const targetYaw = Math.atan2(dx, -dz);
+    let yawDiff = targetYaw - yaw;
+    while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+    while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+
+    const targetPitch = Math.atan2(1.28 - originY, horizontal);
+    const pitchDiff = Math.abs(targetPitch - pitch);
+    if (Math.abs(yawDiff) > SHOT_YAW_TOLERANCE || pitchDiff > SHOT_PITCH_TOLERANCE) continue;
+    if (!best || distance < best.distance) best = { target, distance };
+  }
+
+  let hitId = null;
+  let hitX = shooter.x + Math.sin(yaw) * (SHOT_RANGE / (54 / WORLD.width));
+  let hitY = shooter.y - Math.cos(yaw) * (SHOT_RANGE / (34 / WORLD.height));
+
+  if (best) {
+    const target = best.target;
+    const protectedByEvent = room.currentEvent && room.currentEvent.id === 'shield';
+    target.hp = Math.max(0, target.hp - (protectedByEvent ? Math.round(SHOT_DAMAGE * 0.5) : SHOT_DAMAGE));
+    hitId = target.id;
+    hitX = target.x;
+    hitY = target.y;
+    if (target.hp <= 0) {
+      target.alive = false;
+      target.deaths += 1;
+      target.respawnAt = now + 2600;
+      target.input = { forward: 0, strafe: 0, sprint: false };
+      shooter.kills += 1;
+      shooter.score = shooter.kills;
+      if (shooter.kills >= WIN_KILLS) {
+        room.shots.push({
+          id: crypto.randomUUID(), shooterId: shooter.id,
+          fromX: shooter.x, fromY: shooter.y, fromYaw: yaw,
+          hitId, hitX, hitY, at: now
+        });
+        finishRound(room, shooter);
+        return;
+      }
+    }
+  }
+
+  room.shots.push({
+    id: crypto.randomUUID(),
+    shooterId: shooter.id,
+    fromX: shooter.x,
+    fromY: shooter.y,
+    fromYaw: yaw,
+    hitId,
+    hitX,
+    hitY,
+    at: now
+  });
+  if (room.shots.length > 24) room.shots.splice(0, room.shots.length - 24);
+}
+
 function handleMessage(ws, raw) {
   let message;
-  try {
-    message = JSON.parse(raw.toString());
-  } catch {
-    return send(ws, { type: 'error', message: 'Не удалось прочитать сообщение.' });
-  }
+  try { message = JSON.parse(raw.toString()); }
+  catch { return send(ws, { type: 'error', message: 'Не удалось прочитать сообщение.' }); }
   if (!message || typeof message.type !== 'string') return;
 
   if (message.type === 'join') return handleJoin(ws, message);
@@ -205,12 +324,17 @@ function handleMessage(ws, raw) {
   const player = room.players.get(ws.playerId);
   if (!player) return;
 
+  const now = Date.now();
   if (message.type === 'input' && room.phase === 'playing') {
-    const x = Number(message.x);
-    const y = Number(message.y);
-    player.input.x = Number.isFinite(x) ? Math.max(-1, Math.min(1, x)) : 0;
-    player.input.y = Number.isFinite(y) ? Math.max(-1, Math.min(1, y)) : 0;
-    player.input.dash = Boolean(message.dash);
+    player.input.forward = Number.isFinite(Number(message.forward)) ? Math.max(-1, Math.min(1, Number(message.forward))) : 0;
+    player.input.strafe = Number.isFinite(Number(message.strafe)) ? Math.max(-1, Math.min(1, Number(message.strafe))) : 0;
+    player.input.sprint = Boolean(message.sprint);
+    const yaw = Number(message.yaw);
+    if (Number.isFinite(yaw)) player.yaw = yaw;
+  } else if (message.type === 'shoot' && room.phase === 'playing') {
+    firePulse(room, player, message, now);
+  } else if (message.type === 'reload' && room.phase === 'playing') {
+    startReload(player, now, RELOAD_MS);
   } else if (message.type === 'start') {
     if (room.hostId !== player.id) return send(ws, { type: 'error', message: 'Начать раунд может только создатель комнаты.' });
     if (room.phase === 'playing') return;
@@ -221,12 +345,12 @@ function handleMessage(ws, raw) {
   }
 }
 
-function tickRoom(room, dt) {
+function tickRoom(room, dt, now) {
   if (room.phase !== 'playing') return;
-  const now = Date.now();
+
   if (now >= room.endsAt) {
     let top = null;
-    for (const p of room.players.values()) if (!top || p.score > top.score) top = p;
+    for (const p of room.players.values()) if (!top || p.kills > top.kills) top = p;
     finishRound(room, top);
     return;
   }
@@ -235,58 +359,71 @@ function tickRoom(room, dt) {
   if (now >= room.nextEventAt && !room.currentEvent) {
     room.currentEvent = EVENTS[Math.floor(Math.random() * EVENTS.length)];
     room.eventEndsAt = now + room.currentEvent.duration * 1000;
-    room.nextEventAt = now + 19000;
-    if (room.currentEvent.id === 'bonus') {
-      for (let i = 0; i < 9; i++) room.orbs.push(makeOrb());
-    }
+    room.nextEventAt = now + 22000;
   }
 
-  const speedMultiplier = room.currentEvent && room.currentEvent.id === 'speed' ? 1.55 : 1;
+  const speedBoost = room.currentEvent && room.currentEvent.id === 'overdrive' ? 1.35 : 1;
+  const reloadDuration = room.currentEvent && room.currentEvent.id === 'rapid' ? 1000 : RELOAD_MS;
+
   for (const p of room.players.values()) {
-    p.dashCooldown = Math.max(0, p.dashCooldown - dt);
-    p.dashTimer = Math.max(0, p.dashTimer - dt);
-    if (p.input.dash && p.dashCooldown <= 0) {
-      p.dashTimer = 0.2;
-      p.dashCooldown = 1.25;
-    }
-    p.input.dash = false;
-
-    let dx = p.input.x;
-    let dy = p.input.y;
-    const magnitude = Math.hypot(dx, dy);
-    if (magnitude > 1) { dx /= magnitude; dy /= magnitude; }
-    const dashMultiplier = p.dashTimer > 0 ? 2.5 : 1;
-    const speed = 225 * speedMultiplier * dashMultiplier;
-    p.x = Math.max(18, Math.min(WORLD.width - 18, p.x + dx * speed * dt));
-    p.y = Math.max(18, Math.min(WORLD.height - 18, p.y + dy * speed * dt));
-
-    for (let i = room.orbs.length - 1; i >= 0; i--) {
-      const orb = room.orbs[i];
-      if (Math.hypot(p.x - orb.x, p.y - orb.y) < 22 + orb.r) {
-        p.score += room.currentEvent && room.currentEvent.id === 'double' ? 2 : 1;
-        room.orbs.splice(i, 1);
-        room.orbs.push(makeOrb());
-        if (p.score >= WIN_SCORE) {
-          finishRound(room, p);
-          return;
-        }
+    if (!p.alive) {
+      if (now >= p.respawnAt) {
+        const spawn = spawnPoint();
+        p.x = spawn.x;
+        p.y = spawn.y;
+        p.yaw = Math.random() * Math.PI * 2;
+        p.hp = 100;
+        p.ammo = MAX_AMMO;
+        p.alive = true;
+        p.reloadUntil = 0;
+        p.input = { forward: 0, strafe: 0, sprint: false };
       }
+      continue;
     }
+
+    if (p.reloadUntil > 0 && now >= p.reloadUntil) {
+      p.ammo = MAX_AMMO;
+      p.reloadUntil = 0;
+    }
+
+    let forward = p.input.forward;
+    let strafe = p.input.strafe;
+    const mag = Math.hypot(forward, strafe);
+    if (mag > 1) { forward /= mag; strafe /= mag; }
+    const speed = PLAYER_SPEED * speedBoost * (p.input.sprint ? 1.45 : 1);
+    const dx = (Math.sin(p.yaw) * forward + Math.cos(p.yaw) * strafe) * speed * dt;
+    const dy = (-Math.cos(p.yaw) * forward + Math.sin(p.yaw) * strafe) * speed * dt;
+    p.x = Math.max(20, Math.min(WORLD.width - 20, p.x + dx));
+    p.y = Math.max(20, Math.min(WORLD.height - 20, p.y + dy));
+
+    if (p.ammo === 0 && p.reloadUntil === 0) startReload(p, now, reloadDuration);
   }
 }
 
 const server = http.createServer((req, res) => {
-  const urlPath = new URL(req.url, `http://${req.headers.host || 'localhost'}`).pathname;
+  let urlPath;
+  try { urlPath = new URL(req.url, 'http://' + (req.headers.host || 'localhost')).pathname; }
+  catch { res.writeHead(400); return res.end('Bad request'); }
+
   const relative = urlPath === '/' ? 'index.html' : decodeURIComponent(urlPath).replace(/^\/+/, '');
   const filePath = path.resolve(PUBLIC_DIR, relative);
   if (!filePath.startsWith(PUBLIC_DIR + path.sep) && filePath !== path.join(PUBLIC_DIR, 'index.html')) {
     res.writeHead(403); return res.end('Forbidden');
   }
+
   fs.readFile(filePath, (err, data) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
     const ext = path.extname(filePath).toLowerCase();
-    const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml' };
-    res.writeHead(200, { 'Content-Type': types[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    const types = {
+      '.html': 'text/html; charset=utf-8',
+      '.css': 'text/css; charset=utf-8',
+      '.js': 'text/javascript; charset=utf-8',
+      '.svg': 'image/svg+xml'
+    };
+    res.writeHead(200, {
+      'Content-Type': types[ext] || 'application/octet-stream',
+      'Cache-Control': 'no-store'
+    });
     res.end(data);
   });
 });
@@ -306,7 +443,7 @@ setInterval(() => {
   const dt = Math.min(0.1, (now - previous) / 1000);
   previous = now;
   for (const room of rooms.values()) {
-    tickRoom(room, dt);
+    tickRoom(room, dt, now);
     if (now - room.lastBroadcast >= 50) {
       room.lastBroadcast = now;
       broadcast(room);
@@ -315,5 +452,5 @@ setInterval(() => {
 }, TICK_MS);
 
 server.listen(PORT, HOST, () => {
-  console.log(`228 Online is running on http://${HOST}:${PORT}`);
+  console.log('228 Online FPS server listening on port ' + PORT);
 });
