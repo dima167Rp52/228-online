@@ -225,7 +225,7 @@ async function init3D() {
   camera.lookAt(0, 0, 0);
 
   renderer = new THREE.WebGLRenderer({ canvas: arena, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth <= 760 ? 1.25 : 1.7));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -386,19 +386,32 @@ function buildArena() {
   scene.add(new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: 0x93baff, size: 0.11, transparent: true, opacity: 0.7 })));
 }
 
+function roundedRectPath(c, x, y, w, h, r) {
+  const radius = Math.min(r, w / 2, h / 2);
+  c.beginPath();
+  c.moveTo(x + radius, y);
+  c.lineTo(x + w - radius, y);
+  c.quadraticCurveTo(x + w, y, x + w, y + radius);
+  c.lineTo(x + w, y + h - radius);
+  c.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+  c.lineTo(x + radius, y + h);
+  c.quadraticCurveTo(x, y + h, x, y + h - radius);
+  c.lineTo(x, y + radius);
+  c.quadraticCurveTo(x, y, x + radius, y);
+  c.closePath();
+}
+
 function nameSprite(name, color) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 128;
   const c = canvas.getContext('2d');
   c.fillStyle = 'rgba(7,12,28,.84)';
-  c.beginPath();
-  c.roundRect(12, 14, 488, 100, 28);
+  roundedRectPath(c, 12, 14, 488, 100, 28);
   c.fill();
   c.strokeStyle = color;
   c.lineWidth = 5;
-  c.beginPath();
-  c.roundRect(12, 14, 488, 100, 28);
+  roundedRectPath(c, 12, 14, 488, 100, 28);
   c.stroke();
   c.font = '800 54px Arial';
   c.textAlign = 'center';
