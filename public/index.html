@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#090b1b">
-  <meta name="description" content="228 Online — арена хаоса для игры с друзьями">
-  <title>228 ONLINE — Арена хаоса</title>
+  <meta name="theme-color" content="#070b19">
+  <meta name="description" content="228 Online — 3D multiplayer arena">
+  <title>228 ONLINE — 3D ARENA</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -15,40 +15,43 @@
     <header class="topbar">
       <a class="brand" href="/" aria-label="228 Online">
         <span class="brand-mark">228</span>
-        <span class="brand-sub">ONLINE</span>
+        <span class="brand-sub">ONLINE / 3D</span>
       </a>
       <div class="online-pill"><span class="live-dot"></span><span id="connectionLabel">НЕ В СЕТИ</span></div>
     </header>
 
     <section id="homeScreen" class="home-screen">
       <div class="hero-copy">
-        <div class="eyebrow"><span class="sparkle">✦</span> МУЛЬТИПЛЕЕРНАЯ АРЕНА</div>
+        <div class="eyebrow"><span class="sparkle">✦</span> MULTIPLAYER / 3D ARENA</div>
         <h1>228<span>ONLINE</span></h1>
-        <p class="hero-subtitle">Собирай кристаллы. Устраивай хаос.<br>Докажи друзьям, кто здесь главный.</p>
+        <p class="hero-subtitle">Настоящая 3D-арена. Твоя команда.<br>Собирай энергию и обгони друзей.</p>
+        <div class="hero-tags"><span>3D WORLD</span><span>UP TO 8 PLAYERS</span><span>ONLINE</span></div>
       </div>
+
       <div class="join-card glass-card">
         <div class="card-heading">
-          <div><span class="card-kicker">ТВОЙ ВЫХОД</span><h2>Врывайся в игру</h2></div>
+          <div><span class="card-kicker">ВОЙТИ НА АРЕНУ</span><h2>Готов играть?</h2></div>
           <div class="mini-orb">✦</div>
         </div>
         <label class="field-label" for="nickname">ТВОЙ НИК</label>
         <input id="nickname" class="text-field" maxlength="16" placeholder="Например, Player228" autocomplete="nickname">
         <label class="field-label" for="roomCode">КОД КОМНАТЫ <span>НЕОБЯЗАТЕЛЬНО</span></label>
         <input id="roomCode" class="text-field code-field" maxlength="5" placeholder="ПУСТО = СОЗДАТЬ КОМНАТУ" autocomplete="off" spellcheck="false">
-        <button id="joinButton" class="primary-button"><span>ИГРАТЬ</span><span class="button-arrow">↗</span></button>
+        <button id="joinButton" class="primary-button"><span class="button-label">ИГРАТЬ</span><span class="button-arrow">↗</span></button>
         <p id="homeError" class="error-text" aria-live="polite"></p>
         <div class="join-hint"><span>✦</span> До 8 игроков в одной комнате</div>
       </div>
+
       <div class="feature-row">
-        <div class="feature"><span class="feature-icon cyan">✧</span><span><b>Собирай</b><small>Кристаллы и очки</small></span></div>
-        <div class="feature"><span class="feature-icon pink">➤</span><span><b>Уворачивайся</b><small>Рывок спасёт тебя</small></span></div>
-        <div class="feature"><span class="feature-icon gold">⚡</span><span><b>Удивляйся</b><small>Случайные события</small></span></div>
+        <div class="feature"><span class="feature-icon cyan">◇</span><span><b>Собирай</b><small>Энергокристаллы</small></span></div>
+        <div class="feature"><span class="feature-icon pink">➤</span><span><b>Ускоряйся</b><small>Рывок и манёвры</small></span></div>
+        <div class="feature"><span class="feature-icon gold">⚡</span><span><b>Побеждай</b><small>Первым набери 15</small></span></div>
       </div>
     </section>
 
     <section id="lobbyScreen" class="lobby-screen hidden">
       <div class="section-eyebrow">КОМНАТА СОЗДАНА</div>
-      <h2 class="lobby-title">Зови свою команду</h2>
+      <h2 class="lobby-title">Собираем команду</h2>
       <div class="room-code-card glass-card">
         <div><span class="field-label">КОД ДЛЯ ДРУЗЕЙ</span><div id="roomCodeDisplay" class="room-code">-----</div></div>
         <button id="copyButton" class="copy-button" aria-label="Скопировать код">КОПИРОВАТЬ</button>
@@ -58,31 +61,40 @@
         <div id="playersList" class="players-list"></div>
       </div>
       <button id="startButton" class="primary-button start-button"><span>НАЧАТЬ РАУНД</span><span class="button-arrow">▶</span></button>
-      <p id="lobbyHint" class="lobby-hint">Отправь друзьям код комнаты — им нужно ввести его на главной странице.</p>
+      <p id="lobbyHint" class="lobby-hint">Отправь друзьям код комнаты.</p>
       <button id="leaveButton" class="text-button">Выйти из комнаты</button>
     </section>
 
     <section id="gameScreen" class="game-screen hidden">
       <div class="game-topline">
-        <div><span class="card-kicker">АРЕНА 228</span><div class="game-room-label">КОМНАТА <b id="gameRoomCode">-----</b></div></div>
+        <div><span class="card-kicker">228 / 3D ARENA</span><div class="game-room-label">КОМНАТА <b id="gameRoomCode">-----</b></div></div>
         <div class="timer-box"><small>ОСТАЛОСЬ</small><b id="timer">2:30</b></div>
       </div>
+
       <div class="game-layout">
         <div class="arena-wrap">
-          <canvas id="arena" width="960" height="600" aria-label="Игровая арена"></canvas>
+          <canvas id="arena" width="960" height="600" aria-label="Трёхмерная игровая арена"></canvas>
+          <div id="graphicsStatus" class="graphics-status">ЗАГРУЗКА 3D-АРЕНЫ...</div>
           <div id="eventBanner" class="event-banner hidden"><span class="event-symbol">✦</span><span><b id="eventTitle">СОБЫТИЕ</b><small id="eventDetail">Описание события</small></span><strong id="eventTimer">9с</strong></div>
-          <div class="arena-label">СОБИРАЙ СВЕТЯЩИЕСЯ КРИСТАЛЛЫ</div>
+          <div class="arena-label">СОБИРАЙ ЭНЕРГОКРИСТАЛЛЫ</div>
+          <div class="arena-corner-label">LIVE / 3D</div>
         </div>
+
         <aside class="score-card glass-card">
           <div class="score-title"><span class="card-kicker">ТАБЛИЦА</span><h3>Рейтинг</h3></div>
           <div id="scoreList" class="score-list"></div>
           <div class="score-goal"><span>ЦЕЛЬ</span><b>15 <small>ОЧКОВ</small></b></div>
         </aside>
       </div>
-      <div class="controls-hint"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> или стрелки — движение</span><span><kbd>SPACE</kbd> — рывок</span></div>
+
+      <div class="controls-hint">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> или стрелки — движение</span>
+        <span><kbd>SPACE</kbd> — рывок</span>
+      </div>
       <div class="mobile-controls">
-        <div id="joystick" class="joystick"><div id="joystickKnob" class="joystick-knob"></div></div>
-        <button id="dashButton" class="dash-button">РЫВОК <b>➤</b></button>
+        <div class="mobile-control-caption">ДВИЖЕНИЕ</div>
+        <div id="joystick" class="joystick" aria-label="Виртуальный джойстик"><div id="joystickKnob" class="joystick-knob"></div></div>
+        <button id="dashButton" class="dash-button" aria-label="Рывок">РЫВОК <b>➤</b></button>
       </div>
     </section>
   </main>
