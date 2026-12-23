@@ -7,3 +7,17 @@
 @media(max-width:760px){.app-shell{width:min(100% - 28px,600px);padding-top:15px}.topbar{margin-bottom:18px}.home-screen{grid-template-columns:1fr;gap:24px;margin:25px auto 0;max-width:460px}.hero-copy{text-align:center;padding:0}.hero-copy h1{font-size:clamp(75px,21vw,112px);letter-spacing:-7px;margin:18px 0}.hero-copy h1 span{font-size:27px;letter-spacing:10px}.hero-subtitle{font-size:13px;margin:0}.join-card{padding:22px}.feature-row{gap:12px;justify-content:space-around;padding-top:17px}.feature{gap:7px}.feature-icon{width:29px;height:29px;font-size:17px}.feature b{font-size:9px}.feature small{font-size:8px}.game-layout{grid-template-columns:1fr}.score-card{padding:12px 13px}.score-title{display:flex;align-items:center;justify-content:space-between}.score-title h3{margin:0}.score-list{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px}.score-goal{display:none}.game-screen{margin-top:0}.controls-hint{display:none}.mobile-controls{display:flex}.arena-wrap{border-radius:13px}.arena-label{font-size:7px}.lobby-screen{margin-top:22px}}
 @media(max-width:390px){.feature-row{gap:8px}.feature{gap:5px}.feature small{font-size:7px}.room-code{font-size:26px;letter-spacing:5px}.copy-button{font-size:8px;padding:10px}.game-topline{margin-bottom:9px}}
 @media(hover:none) and (pointer:coarse){.mobile-controls{display:flex}}
+
+/* Mobile input polish */
+html, body { overscroll-behavior: none; }
+button, .joystick { -webkit-tap-highlight-color: transparent; }
+.mobile-controls { gap: 24px; padding: 4px 8px calc(8px + env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none; }
+.joystick { flex: 0 0 120px; width: 120px; height: 120px; touch-action: none; }
+.joystick-knob { will-change: transform; }
+.dash-button { min-width: 104px; min-height: 76px; font-size: 11px; user-select: none; -webkit-user-select: none; }
+.dash-button:active { transform: scale(.96); background: rgba(255,117,202,.22); }
+@media (max-width: 760px) {
+  .arena-wrap { width: 100%; }
+  .mobile-controls { display: flex; }
+  .game-screen { padding-bottom: env(safe-area-inset-bottom); }
+}
