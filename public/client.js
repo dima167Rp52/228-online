@@ -106,7 +106,7 @@ function receiveState(s) {
   if(me){
     const old=lastPlayers.get(myId);
     if(!old||(!old.alive&&me.alive)){localX=me.x;localY=me.y;}
-    if(old&&me.hp<old.hp) $('damageFlash').classList.add('active');
+    if(old&&me.hp<old.hp) triggerDamageFlash();
   }
   (s.shots||[]).forEach((shot)=>{
     if(seenShots.has(shot.id))return;
@@ -149,6 +149,7 @@ function updateHUD(s){
   }
   $('reloadText').textContent=me.reloadIn>0?'ЗАРЯДКА: '+(me.reloadIn/10).toFixed(1)+' С':me.ammo===0?'ЗАРЯДКА ЭНЕРГИИ...':'ИМПУЛЬСНЫЙ БЛАСТЕР ГОТОВ';
 }
+function triggerDamageFlash(){const el=$('damageFlash');el.classList.remove('active');void el.offsetWidth;el.classList.add('active');}
 function hitMark(){
   const el=$('hitMarker');el.classList.remove('hidden');clearTimeout(el._hide);
   el._hide=setTimeout(()=>el.classList.add('hidden'),180);
