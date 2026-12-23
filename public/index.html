@@ -2,10 +2,10 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#070b19">
-  <meta name="description" content="228 Online — 3D multiplayer arena">
-  <title>228 ONLINE — 3D ARENA</title>
+  <meta name="description" content="228 Online FPS — multiplayer energy arena">
+  <title>228 ONLINE — FPS ARENA</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -13,100 +13,116 @@
   <div class="ambient ambient-two"></div>
   <main class="app-shell">
     <header class="topbar">
-      <a class="brand" href="/" aria-label="228 Online">
-        <span class="brand-mark">228</span>
-        <span class="brand-sub">ONLINE / 3D</span>
-      </a>
+      <a class="brand" href="/" aria-label="228 Online"><span class="brand-mark">228</span><span class="brand-sub">ONLINE / FPS</span></a>
       <div class="online-pill"><span class="live-dot"></span><span id="connectionLabel">НЕ В СЕТИ</span></div>
     </header>
 
     <section id="homeScreen" class="home-screen">
       <div class="hero-copy">
-        <div class="eyebrow"><span class="sparkle">✦</span> MULTIPLAYER / 3D ARENA</div>
-        <h1>228<span>ONLINE</span></h1>
-        <p class="hero-subtitle">Настоящая 3D-арена. Твоя команда.<br>Собирай энергию и обгони друзей.</p>
-        <div class="hero-tags"><span>3D WORLD</span><span>UP TO 8 PLAYERS</span><span>ONLINE</span></div>
+        <div class="eyebrow"><span class="sparkle">✦</span> MULTIPLAYER / FIRST PERSON</div>
+        <h1>228<span>ARENA FPS</span></h1>
+        <p class="hero-subtitle">Залетай на арену от первого лица.<br>Соревнуйся с друзьями в энергетическом бою.</p>
+        <div class="hero-tags"><span>FIRST PERSON</span><span>UP TO 8 PLAYERS</span><span>ONLINE</span></div>
       </div>
 
       <div class="join-card glass-card">
         <div class="card-heading">
-          <div><span class="card-kicker">ВОЙТИ НА АРЕНУ</span><h2>Готов играть?</h2></div>
+          <div><span class="card-kicker">ДОСТУП К АРЕНЕ</span><h2>Готов к матчу?</h2></div>
           <div class="mini-orb">✦</div>
         </div>
         <label class="field-label" for="nickname">ТВОЙ НИК</label>
         <input id="nickname" class="text-field" maxlength="16" placeholder="Например, Player228" autocomplete="nickname">
         <label class="field-label" for="roomCode">КОД КОМНАТЫ <span>НЕОБЯЗАТЕЛЬНО</span></label>
         <input id="roomCode" class="text-field code-field" maxlength="5" placeholder="ПУСТО = СОЗДАТЬ КОМНАТУ" autocomplete="off" spellcheck="false">
-        <button id="joinButton" class="primary-button"><span class="button-label">ИГРАТЬ</span><span class="button-arrow">↗</span></button>
+        <button id="joinButton" class="primary-button"><span class="button-label">ВОЙТИ В МАТЧ</span><span class="button-arrow">↗</span></button>
         <p id="homeError" class="error-text" aria-live="polite"></p>
         <div class="join-hint"><span>✦</span> До 8 игроков в одной комнате</div>
       </div>
 
       <div class="feature-row">
-        <div class="feature"><span class="feature-icon cyan">◇</span><span><b>Собирай</b><small>Энергокристаллы</small></span></div>
-        <div class="feature"><span class="feature-icon pink">➤</span><span><b>Ускоряйся</b><small>Рывок и манёвры</small></span></div>
-        <div class="feature"><span class="feature-icon gold">⚡</span><span><b>Побеждай</b><small>Первым набери 15</small></span></div>
+        <div class="feature"><span class="feature-icon cyan">⌖</span><span><b>Прицел</b><small>Вид от первого лица</small></span></div>
+        <div class="feature"><span class="feature-icon pink">ϟ</span><span><b>Энергобластер</b><small>Импульсные заряды</small></span></div>
+        <div class="feature"><span class="feature-icon gold">✦</span><span><b>Команда</b><small>До 8 игроков</small></span></div>
       </div>
     </section>
 
     <section id="lobbyScreen" class="lobby-screen hidden">
       <div class="section-eyebrow">КОМНАТА СОЗДАНА</div>
-      <h2 class="lobby-title">Собираем команду</h2>
+      <h2 class="lobby-title">Собираем отряд</h2>
       <div class="room-code-card glass-card">
         <div><span class="field-label">КОД ДЛЯ ДРУЗЕЙ</span><div id="roomCodeDisplay" class="room-code">-----</div></div>
-        <button id="copyButton" class="copy-button" aria-label="Скопировать код">КОПИРОВАТЬ</button>
+        <button id="copyButton" class="copy-button">КОПИРОВАТЬ</button>
       </div>
       <div class="players-card glass-card">
-        <div class="players-heading"><div><span class="card-kicker">УЧАСТНИКИ</span><h3>Кто в игре?</h3></div><span id="playerCount" class="player-count">0 / 8</span></div>
+        <div class="players-heading"><div><span class="card-kicker">ИГРОКИ</span><h3>Участники матча</h3></div><span id="playerCount" class="player-count">0 / 8</span></div>
         <div id="playersList" class="players-list"></div>
       </div>
-      <button id="startButton" class="primary-button start-button"><span>НАЧАТЬ РАУНД</span><span class="button-arrow">▶</span></button>
+      <button id="startButton" class="primary-button start-button"><span>НАЧАТЬ МАТЧ</span><span class="button-arrow">▶</span></button>
       <p id="lobbyHint" class="lobby-hint">Отправь друзьям код комнаты.</p>
       <button id="leaveButton" class="text-button">Выйти из комнаты</button>
     </section>
 
     <section id="gameScreen" class="game-screen hidden">
       <div class="game-topline">
-        <div><span class="card-kicker">228 / 3D ARENA</span><div class="game-room-label">КОМНАТА <b id="gameRoomCode">-----</b></div></div>
-        <div class="timer-box"><small>ОСТАЛОСЬ</small><b id="timer">2:30</b></div>
+        <div><span class="card-kicker">228 / FPS MATCH</span><div class="game-room-label">КОМНАТА <b id="gameRoomCode">-----</b></div></div>
+        <div class="timer-box"><small>ВРЕМЯ</small><b id="timer">3:00</b></div>
       </div>
 
-      <div class="game-layout">
-        <div class="arena-wrap">
-          <canvas id="arena" width="960" height="600" aria-label="Трёхмерная игровая арена"></canvas>
+      <div class="fps-layout">
+        <div class="arena-wrap" id="arenaWrap">
+          <canvas id="arena" width="960" height="600" aria-label="FPS игровая арена"></canvas>
           <div id="graphicsStatus" class="graphics-status">ЗАГРУЗКА 3D-АРЕНЫ...</div>
-          <div id="eventBanner" class="event-banner hidden"><span class="event-symbol">✦</span><span><b id="eventTitle">СОБЫТИЕ</b><small id="eventDetail">Описание события</small></span><strong id="eventTimer">9с</strong></div>
-          <div class="arena-label">СОБИРАЙ ЭНЕРГОКРИСТАЛЛЫ</div>
-          <div class="arena-corner-label">LIVE / 3D</div>
+          <div class="crosshair" aria-hidden="true"><i></i><b></b><em></em><strong></strong></div>
+          <div class="fps-top-left"><span class="live-tag"><i></i> LIVE</span><span id="matchEvent">FREE FOR ALL</span></div>
+          <div class="fps-top-right"><span id="roundStatus">READY</span></div>
+          <div id="hitMarker" class="hit-marker hidden">✕</div>
+          <div id="damageFlash" class="damage-flash"></div>
+          <div id="respawnOverlay" class="respawn-overlay hidden"><b>СИСТЕМА ОТКЛЮЧЕНА</b><span id="respawnText">Возвращение через 3...</span></div>
+          <div class="arena-bottom-hint" id="lookHint">КЛИКНИ ПО АРЕНЕ, ЧТОБЫ ЗАБЛОКИРОВАТЬ КУРСОР</div>
         </div>
 
-        <aside class="score-card glass-card">
-          <div class="score-title"><span class="card-kicker">ТАБЛИЦА</span><h3>Рейтинг</h3></div>
-          <div id="scoreList" class="score-list"></div>
-          <div class="score-goal"><span>ЦЕЛЬ</span><b>15 <small>ОЧКОВ</small></b></div>
+        <aside class="fps-sidebar">
+          <div class="glass-card stat-card">
+            <span class="card-kicker">ТВОЙ СТАТУС</span>
+            <div class="health-row"><b id="healthValue">100</b><span>HP</span><small id="deathsValue">0 ПОРАЖЕНИЙ</small></div>
+            <div class="health-track"><i id="healthBar"></i></div>
+            <div class="ammo-panel"><div><small>ЭНЕРГИЯ</small><b id="ammoValue">18 <span>/ 18</span></b></div><div class="ammo-symbol">ϟ</div></div>
+            <div id="reloadText" class="reload-text">ИМПУЛЬСНЫЙ БЛАСТЕР</div>
+          </div>
+          <div class="glass-card score-card">
+            <div class="score-title"><span class="card-kicker">МАТЧ</span><h3>Рейтинг</h3></div>
+            <div id="scoreList" class="score-list"></div>
+            <div class="score-goal"><span>ЦЕЛЬ</span><b>10 <small>ПОБЕД</small></b></div>
+          </div>
+          <div class="glass-card tips-card"><b>УПРАВЛЕНИЕ</b><p>WASD — движение<br>Мышь — обзор<br>ЛКМ — импульс<br>R — перезарядка<br>SHIFT — ускорение</p></div>
         </aside>
       </div>
 
-      <div class="controls-hint">
-        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> или стрелки — движение</span>
-        <span><kbd>SPACE</kbd> — рывок</span>
-      </div>
       <div class="mobile-controls">
-        <div class="mobile-control-caption">ДВИЖЕНИЕ</div>
-        <div id="joystick" class="joystick" aria-label="Виртуальный джойстик"><div id="joystickKnob" class="joystick-knob"></div></div>
-        <button id="dashButton" class="dash-button" aria-label="Рывок">РЫВОК <b>➤</b></button>
+        <div class="mobile-left">
+          <span class="mobile-control-label">ДВИЖЕНИЕ</span>
+          <div id="joystick" class="joystick" aria-label="Виртуальный джойстик"><div id="joystickKnob" class="joystick-knob"></div></div>
+        </div>
+        <div class="mobile-right">
+          <span class="mobile-control-label">СМОТРИ ПО АРЕНЕ СВАЙПОМ</span>
+          <div class="mobile-action-row">
+            <button id="reloadButton" class="reload-button" aria-label="Перезарядка">↻<small>ЗАРЯД</small></button>
+            <button id="fireButton" class="fire-button" aria-label="Стрелять">ϟ<small>ОГОНЬ</small></button>
+          </div>
+        </div>
       </div>
+      <div class="mobile-footer-note">Двигай джойстик слева • Свайпай по арене для обзора • Кнопка справа — импульс</div>
     </section>
   </main>
 
   <div id="resultModal" class="modal hidden">
     <div class="modal-card glass-card">
       <div class="result-spark">✦</div>
-      <div class="card-kicker">РАУНД ЗАВЕРШЁН</div>
+      <div class="card-kicker">МАТЧ ЗАВЕРШЁН</div>
       <h2 id="resultTitle">ПОБЕДА!</h2>
-      <p id="resultText">Игрок выиграл этот раунд.</p>
-      <button id="rematchButton" class="primary-button"><span>ЕЩЁ РАЗ</span><span class="button-arrow">↻</span></button>
-      <button id="resultLeaveButton" class="text-button">Выйти в главное меню</button>
+      <p id="resultText">Игрок победил.</p>
+      <button id="rematchButton" class="primary-button"><span>ЕЩЁ ОДИН МАТЧ</span><span class="button-arrow">↻</span></button>
+      <button id="resultLeaveButton" class="text-button">Выйти в меню</button>
     </div>
   </div>
 
